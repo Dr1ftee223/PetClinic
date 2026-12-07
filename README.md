@@ -1,5 +1,79 @@
 # Spring PetClinic Sample Application [![Build Status](https://github.com/spring-projects/spring-petclinic/actions/workflows/maven-build.yml/badge.svg)](https://github.com/spring-projects/spring-petclinic/actions/workflows/maven-build.yml)[![Build Status](https://github.com/spring-projects/spring-petclinic/actions/workflows/gradle-build.yml/badge.svg)](https://github.com/spring-projects/spring-petclinic/actions/workflows/gradle-build.yml)
 
+## Розгортання для HW-4 за допомогою Vagrant
+
+Цей розділ описує запуск двох Ubuntu VM: `DB_VM` з MySQL та `APP_VM` із PetClinic. Команди Vagrant на Windows потрібно виконувати в PowerShell із теки, де лежить `Vagrantfile`. У WSL Vagrant може не мати доступу до Windows VirtualBox.
+
+### 1. Задати параметри бази
+
+Задайте змінні в тому самому вікні PowerShell, де запускатимете Vagrant. Введіть власний новий пароль, не зберігайте його у файлах і не додавайте до Git:
+
+```powershell
+$env:DB_NAME = "petclinic"
+$env:DB_USER = "dr1ftee"
+$secure = Read-Host "Новий пароль MySQL" -AsSecureString
+$env:DB_PASS = [System.Net.NetworkCredential]::new("", $secure).Password
+```
+
+### 2. Запустити віртуальні машини
+
+```powershell
+vagrant validate
+vagrant up
+vagrant status
+```
+
+`DB_VM` має приватну адресу `192.168.56.11`, а `APP_VM` — `192.168.56.10`. MySQL доступний з APP_VM на порту `3306`. Для вебзастосунку Vagrant перенаправляє порт `8080` у APP_VM на порт `8081` хоста, тож сторінка має відкриватися на <http://localhost:8081>.
+
+### 3. Перевірити підключення APP_VM до MySQL
+
+Виконайте в PowerShell:
+
+```powershell
+vagrant ssh APP_VM
+```
+
+У терміналі APP_VM підключіться до бази:
+
+```bash
+mysql -h 192.168.56.11 -P 3306 -u dr1ftee -p petclinic
+```
+
+Після введення пароля перевірте базу та таблиці:
+
+```sql
+SELECT DATABASE();
+SHOW TABLES;
+SELECT id, first_name, last_name FROM owners ORDER BY id DESC LIMIT 10;
+```
+
+Вихід із MySQL — `exit;`. Це не зупиняє віртуальні машини.
+
+### 4. Зібрати та запустити PetClinic з MySQL
+
+У APP_VM перейдіть до теки клонованого проєкту, де розташовані `pom.xml` і `mvnw`, наприклад:
+
+```bash
+cd ~/PetClinic
+./mvnw clean package
+```
+
+Після `BUILD SUCCESS` задайте параметри підключення. Введіть той самий пароль, який встановлено для MySQL:
+
+```bash
+export MYSQL_URL="jdbc:mysql://192.168.56.11:3306/petclinic"
+export MYSQL_USER="dr1ftee"
+read -s -p "MySQL password: " MYSQL_PASS; echo
+export MYSQL_PASS
+java -jar target/*.jar --spring.profiles.active=mysql
+```
+
+У логах перевірте активний профіль `mysql`, JDBC URL `jdbc:mysql://192.168.56.11:3306/petclinic` і повідомлення `Tomcat started on port 8080`. Залиште цей термінал відкритим, поки користуєтеся застосунком. `Ctrl+C` зупинить PetClinic, але не MySQL чи VM.
+
+### Примітка про поточний Vagrantfile
+
+Зараз команда `git clone` клонує репозиторій `PetClinic` у `/home/dr1ftee/PetClinic`, але наступна команда provisioning намагається перейти в `/home/dr1ftee/devops/HW-4/step-project1/spring-petclinic`. Це різні шляхи. Якщо provisioning APP_VM зупинився на `cd`, перевірте фактичну теку клону та виправте шлях у Vagrantfile; для ручної збірки використовуйте каталог, де справді лежать `pom.xml` і `mvnw`.
+
 [![Open in Gitpod](https://gitpod.io/button/open-in-gitpod.svg)](https://gitpod.io/#https://github.com/spring-projects/spring-petclinic) [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://github.com/codespaces/new?hide_repo_select=true&ref=main&repo=7517918)
 
 ## Understanding the Spring Petclinic application with a few diagrams

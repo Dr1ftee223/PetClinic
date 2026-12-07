@@ -50,7 +50,7 @@ Vagrant.configure("2") do |config|
       apt-get install -y mysql-client openjdk-17-jdk git
       id -u #{APP_USER} >/dev/null 2>&1 || useradd -m #{APP_USER}
       cd /home/#{APP_USER}
-      sudo -u #{APP_USER} git clone https://github.com/Dr1ftee223/devops.git
+      sudo -u #{APP_USER} git clone https://github.com/Dr1ftee223/PetClinic.git
       cd /home/#{APP_USER}/devops/HW-4/step-project1/spring-petclinic
       sudo -u #{APP_USER} bash ./mvnw clean package
       sudo -u #{APP_USER} env DB_HOST=#{DB_HOST} DB_PORT=#{DB_PORT} DB_NAME=#{DB_NAME} DB_USER=#{DB_USER} DB_PASS=#{DB_PASS} MYSQL_URL=jdbc:mysql://#{DB_HOST}:#{DB_PORT}/#{DB_NAME} MYSQL_USER=#{DB_USER} MYSQL_PASS=#{DB_PASS} nohup java -jar target/*.jar --spring.profiles.active=mysql > /home/#{APP_USER}/petclinic.log 2>&1 < /dev/null &
